@@ -188,7 +188,7 @@ input[type=text],input[type=number],input:not([type]),select,textarea{border:1px
       <div class="ptools">
         <button class="btn sm" data-add="A">+ 경원측 테이블</button>
         <button class="btn sm" data-add="B">+ 규로측 테이블</button>
-        <label>기본 좌석 <input id="defSeats" type="number" min="4" max="16" value="10"></label>
+        <label>기본 좌석 <input id="defSeats" type="number" min="2" max="20" value="10" title="바꾸면 모든 테이블의 좌석 수가 함께 바뀌어요"></label>
         <button class="btn sm" id="arrBtn">줄 맞춤</button>
         <button class="btn sm" id="nameBtn" title="테이블마다 가장 많이 앉은 그룹 이름을 붙입니다">그룹명으로 이름 붙이기</button>
         <span class="sp"></span>
@@ -414,6 +414,8 @@ function normalize(st){
   const s=Object.assign({v:1,guests:[],tables:[],assign:{},defSeats:10,nid:1},st||{});
   s.guests=s.guests.filter(g=>g&&g.id&&g.name).map(g=>({id:g.id,name:String(g.name),side:g.side==='B'?'B':'A',group:String(g.group||'기타'),pri:+g.pri||0,count:Math.max(1,+g.count||1),status:ST[g.status]?g.status:'m',memo:String(g.memo||'')}));
   s.tables=s.tables.filter(t=>t&&t.id).map(t=>({id:t.id,name:String(t.name??''),x:+t.x||100,y:+t.y||200,seats:Math.min(20,Math.max(2,+t.seats||10)),side:t.side==='A'||t.side==='B'?t.side:''}));
+  s.defSeats=Math.min(20,Math.max(2,+s.defSeats||10));
+  if(s.tables.length){const n={};for(const t of s.tables)n[t.seats]=(n[t.seats]||0)+1;const top=+Object.keys(n).sort((a,b)=>n[b]-n[a])[0];if(n[s.defSeats]!==n[top])s.defSeats=top} // default follows the tables actually on the floor
   return s;
 }
 function buildIndex(){
@@ -553,7 +555,7 @@ function recSummary(){
 function recOpts(){return{st:document.querySelector('input[name=rSt]:checked').value,mode:document.querySelector('input[name=rMode]:checked').value,p2:$('#rP2').checked,auto:$('#rAuto').checked}}
 
 /* ---------- render ---------- */
-function render(){renderStats();renderList();renderPlan();renderCard();renderHint();$('#undoBtn').disabled=!hist.length}
+function render(){const ds=$('#defSeats');if(ds&&document.activeElement!==ds)ds.value=S.defSeats;renderStats();renderList();renderPlan();renderCard();renderHint();$('#undoBtn').disabled=!hist.length}
 function renderStats(){
   const sum=f=>S.guests.filter(f).reduce((a,g)=>a+g.count,0);
   const seats=S.tables.reduce((a,t)=>a+t.seats,0),used=S.tables.reduce((a,t)=>a+t.seats-free(t),0);
@@ -848,7 +850,10 @@ document.querySelector('.ptools').addEventListener('click',e=>{
   const el=document.querySelector(`[data-tw="${t.id}"] .tbody`);if(el){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}
   toast(`${SIDES[side]}에 ${tl(t)} 테이블(${t.seats}석)을 추가했어요`);
 });
-$('#defSeats').onchange=e=>{const v=Math.min(20,Math.max(2,+e.target.value||10));e.target.value=v;S.defSeats=v;scheduleSave()};
+$('#defSeats').onchange=e=>{const v=Math.min(20,Math.max(2,+e.target.value||10));e.target.value=v;if(v===S.defSeats&&S.tables.every(t=>t.seats===v))return;
+  const lost=S.tables.reduce((a,t)=>a+S.assign[t.id].slice(v).filter(Boolean).length,0);
+  commit(()=>{S.defSeats=v;for(const t of S.tables)t.seats=v});
+  toast(`모든 테이블을 ${v}석으로 바꿨어요${lost?`. 줄어든 자리의 ${lost}명은 미배치로 옮겼어요`:''}. 되돌리기로 취소할 수 있어요.`)};
 $('#arrBtn').onclick=()=>commit(()=>{
   const old=S.tables.slice().sort(stageOrder);S.tables=[];
   for(const t of old){const side=t.side||'A';const p=(S.tables.push({...t,x:-9999,y:-9999}),slotFor(side));const tt=S.tables[S.tables.length-1];tt.x=p.x;tt.y=p.y}
