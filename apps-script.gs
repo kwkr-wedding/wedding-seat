@@ -39,12 +39,7 @@ function doGet(e) {
     var a = (e && e.parameter && e.parameter.action) || 'load';
     if (a === 'rev') return out_(meta_());
     if (a === 'guests') {
-      return out_({
-        ok: true,
-        a: vals_('하객(경원)', 1, 6, 1000),
-        b: vals_('하객(규로)', 1, 6, 1000),
-        fam: vals_('하객(규로)', 8, 8, 200)
-      });
+      return out_({ ok: true, a: vals_('하객(경원)'), b: vals_('하객(규로)') });
     }
     return out_(read_());
   } catch (err) {
@@ -140,13 +135,14 @@ function write_(body) {
   return { ok: true, rev: rev, savedAt: savedAt, by: by };
 }
 
-function vals_(tab, col, ncols, maxRows) {
+// 하객 탭 전체(머리글 포함)를 그대로 보냅니다. 열 위치는 페이지가 머리글 이름으로 찾습니다.
+function vals_(tab) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tab);
   if (!sh) return [];
-  var nr = Math.min(sh.getLastRow(), maxRows);
-  var nc = Math.min(ncols, sh.getMaxColumns() - col + 1);
+  var nr = Math.min(sh.getLastRow(), 3000);
+  var nc = Math.min(sh.getLastColumn(), 60);
   if (nr < 1 || nc < 1) return [];
-  var v = sh.getRange(1, col, nr, nc).getDisplayValues();
+  var v = sh.getRange(1, 1, nr, nc).getDisplayValues();
   while (v.length > 1 && v[v.length - 1].join('') === '') v.pop();
   return v;
 }

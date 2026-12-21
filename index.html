@@ -282,12 +282,7 @@ function doGet(e) {
     var a = (e && e.parameter && e.parameter.action) || 'load';
     if (a === 'rev') return out_(meta_());
     if (a === 'guests') {
-      return out_({
-        ok: true,
-        a: vals_('하객(경원)', 1, 6, 1000),
-        b: vals_('하객(규로)', 1, 6, 1000),
-        fam: vals_('하객(규로)', 8, 8, 200)
-      });
+      return out_({ ok: true, a: vals_('하객(경원)'), b: vals_('하객(규로)') });
     }
     return out_(read_());
   } catch (err) {
@@ -383,13 +378,14 @@ function write_(body) {
   return { ok: true, rev: rev, savedAt: savedAt, by: by };
 }
 
-function vals_(tab, col, ncols, maxRows) {
+// 하객 탭 전체(머리글 포함)를 그대로 보냅니다. 열 위치는 페이지가 머리글 이름으로 찾습니다.
+function vals_(tab) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tab);
   if (!sh) return [];
-  var nr = Math.min(sh.getLastRow(), maxRows);
-  var nc = Math.min(ncols, sh.getMaxColumns() - col + 1);
+  var nr = Math.min(sh.getLastRow(), 3000);
+  var nc = Math.min(sh.getLastColumn(), 60);
   if (nr < 1 || nc < 1) return [];
-  var v = sh.getRange(1, col, nr, nc).getDisplayValues();
+  var v = sh.getRange(1, 1, nr, nc).getDisplayValues();
   while (v.length > 1 && v[v.length - 1].join('') === '') v.pop();
   return v;
 }
@@ -905,11 +901,48 @@ function merge(items){
 }
 
 /* ---------- Google Sheets sync ---------- */
-function parseA(v){return v.slice(1).filter(r=>r[0]&&String(r[0]).trim()).map(r=>{const T=x=>String(x).toUpperCase()==='TRUE';return{side:'A',name:String(r[0]).trim(),group:String(r[1]||'기타').trim(),pri:+r[2]||1,count:1,status:T(r[5]||'')?'n':(T(r[3]||'')&&T(r[4]||'')?'y':'m')}})}
-function parseB(v){return v.slice(1).filter(r=>r[0]&&String(r[0]).trim()).map(r=>{const a=String(r[5]||'').trim().toUpperCase();return{side:'B',name:String(r[0]).trim(),group:String(r[1]||'기타').trim(),pri:+r[2]||1,count:1,status:a==='O'?'y':a==='X'?'n':'m'}})}
-function parseFam(v){const out=[];const cols=[[0,1,'가족'],[3,4,'아빠 손님'],[6,7,'엄마 손님']];
-  for(const r of v.slice(1))for(const [n,c,gname] of cols){const name=String(r[n]||'').trim();if(!name)continue;out.push({side:'B',name,group:gname,pri:0,count:Math.max(1,+r[c]||1),status:null})}
-  return out}
+/* Read a guest tab by its header row, so added or moved columns don't break it. */
+function parseTab(v,side){
+  if(!v||!v.length)return[];
+  const H=v[0].map(h=>String(h||'').replace(/\s+/g,''));
+  const col=(...names)=>{for(const n of names){const i=H.indexOf(n);if(i>=0)return i}return-1};
+  const find=re=>H.findIndex(h=>re.test(h));
+  const ci={name:col('이름','성함'),group:col('그룹'),pri:col('우선순위'),absent:col('불참'),rsvp:find(/^RSVP/i),attend:col('참석여부','참석'),call:col('연락','약속여부'),inv:col('청모','청모여부')};
+  if(ci.name<0)ci.name=0;
+  const T=x=>/^(TRUE|O|예|참석)$/i.test(String(x||'').trim()),F=x=>/^(X|불참|아니오)$/i.test(String(x||'').trim());
+  const stOf=r=>{
+    if(ci.attend>=0){const a=r[ci.attend];if(T(a))return'y';if(F(a)||String(a).toUpperCase()==='FALSE')return'n'}
+    if(ci.absent>=0&&T(r[ci.absent]))return'n';
+    if(ci.rsvp>=0)return T(r[ci.rsvp])?'y':'m';
+    if(ci.attend<0&&ci.call>=0&&ci.inv>=0&&T(r[ci.call])&&T(r[ci.inv]))return'y';
+    return'm'};
+  const out=[];
+  for(const r of v.slice(1)){const name=String(r[ci.name]||'').trim();if(!name)continue;
+    const p=String(r[ci.pri]??'').trim();
+    out.push({side,name,group:String(ci.group>=0&&r[ci.group]||'기타').trim()||'기타',pri:p===''||isNaN(+p)?1:+p,count:1,status:stOf(r)})}
+  // side blocks such as 가족 / 아빠 손님 / 엄마 손님: a named column followed by 인원수
+  H.forEach((h,j)=>{if(!h||j===ci.name||H[j+1]!=='인원수')return;const gname=String(v[0][j]).trim();
+    for(const r of v.slice(1)){const name=String(r[j]||'').trim();if(!name)continue;out.push({side,name,group:gname,pri:0,count:Math.max(1,+r[j+1]||1),status:null})}});
+  return out;
+}
+/* Make the guest list match the sheet: update, add, remove, and follow the sheet's order. */
+function mirror(items){
+  const pool=new Map();for(const g of S.guests){const k=g.side+'|'+g.name;if(!pool.has(k))pool.set(k,[]);pool.get(k).push(g)}
+  const hit=new Array(items.length).fill(null);
+  const pass=ok=>items.forEach((it,n)=>{if(hit[n])return;const c=pool.get(it.side+'|'+it.name);if(!c)return;const i=c.findIndex(g=>ok(g,it));if(i>=0)hit[n]=c.splice(i,1)[0]});
+  pass((g,it)=>g.group===it.group&&g.pri===it.pri);pass((g,it)=>g.group===it.group);pass(()=>true);
+  const next=[];let added=0,updated=0;
+  items.forEach((it,n)=>{let g=hit[n];
+    if(g){const before=JSON.stringify([g.group,g.pri,g.count,g.status]);g.group=it.group;g.pri=it.pri;g.count=it.count;if(it.status)g.status=it.status;if(JSON.stringify([g.group,g.pri,g.count,g.status])!==before)updated++}
+    else{g={id:'g'+(S.nid++),name:it.name,side:it.side,group:it.group,pri:it.pri,count:it.count,status:it.status||'m',memo:''};added++}
+    next.push(g)});
+  const sides=new Set(items.map(i=>i.side)),keep=new Set(next.map(g=>g.id));
+  for(const g of S.guests)if(!keep.has(g.id)&&!sides.has(g.side)){next.push(g);keep.add(g.id)} // a tab that came back empty leaves that side alone
+  const gone=S.guests.filter(g=>!keep.has(g.id));
+  for(const g of gone)clearGuest(g.id);
+  S.guests=next;
+  return{added,updated,removed:gone.length,names:gone.map(g=>g.name)};
+}
 $('#saveBtn').onclick=()=>{saveFile(`wedding-seating-backup-${stamp()}.json`,JSON.stringify({app:'seat-plan',savedAt:new Date().toISOString(),state:S}),'application/json');toast('백업 파일을 저장했어요. 다운로드 폴더를 확인하세요.')};
 $('#openBtn').onclick=()=>$('#openFile').click();
 $('#openFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -1002,7 +1035,7 @@ async function firstSync(unsynced,isConnect){
 async function boot(){
   let st=null,from='',unsynced=false;
   try{const c=LS.get(KEY);if(c){const d=JSON.parse(c);st=d.state;from=d.savedAt;rev=d.rev||'';unsynced=!!d.unsynced}}catch(_){}
-  if(!st&&SEED.state){st=SEED.state;from=SEED.savedAt}
+  if(!st){st=SEED.state;from=SEED.savedAt}
   S=normalize(st);loading=false;buildIndex();render();
   api=LS.get(UKEY)||SYNC_URL;me=LS.get(NKEY);pass=LS.get(PKEY);
   if(api&&!pass){chipSet('비밀번호를 넣어 주세요',true);askPin();return}
@@ -1030,12 +1063,12 @@ $('#syncBtn').onclick=async()=>{
   const b=$('#syncBtn');b.disabled=true;b.textContent='읽는 중…';
   try{
     const d=await call({action:'guests'});
-    const items=[...parseA(d.a||[]),...parseB(d.b||[]),...parseFam(d.fam||[])];
+    if(d.fam){toast('구글 시트의 Apps Script 코드가 예전 버전이에요. "시트 연결" 창의 새 코드로 바꾸고 새 버전으로 배포해 주세요.');$('#chip').click();b.disabled=false;b.textContent='시트 동기화';return}
+    const items=[...parseTab(d.a,'A'),...parseTab(d.b,'B')];
     if(!items.length)throw new Error('하객 탭이 비어 있어요');
-    const names=new Set(items.map(i=>i.side+'|'+i.name));
-    const r=commit(()=>merge(items));
-    const gone=S.guests.filter(g=>!names.has(g.side+'|'+g.name)).length;
-    toast(`시트 동기화: 새 하객 ${r.added}명, 갱신 ${r.updated}명${gone?` · 시트에 없는 ${gone}명은 그대로 뒀어요`:''}`);
+    const r=commit(()=>mirror(items));
+    const n=S.guests.length;
+    toast(r.added+r.updated+r.removed?`시트와 맞췄어요 (하객 ${n}줄): 새로 ${r.added}명, 바뀜 ${r.updated}명, 빠짐 ${r.removed}명${r.removed?` (${r.names.slice(0,5).join(', ')}${r.removed>5?' 외':''})`:''}. 되돌리기로 취소할 수 있어요.`:`이미 시트와 같아요 (하객 ${n}줄)`);
   }catch(e){toast('시트를 읽지 못했어요: '+(e&&e.message||'알 수 없는 오류'))}
   b.disabled=false;b.textContent='시트 동기화';
 };
