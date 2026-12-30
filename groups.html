@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#17120f);--ink:light-dark(#2a1620,#f3e9ec);--mut:light-dark(#75616a,#b39fa7);--line:light-dark(#e8dce0,#3b2f34);--pan:light-dark(#fbf3f4,#1f181b);--wine:light-dark(#6d1f3c,#4a1429);--acc:light-dark(#a82a56,#f08aac);--hot:light-dark(#ffe3ec,#4b2030);--gray:light-dark(#a89ca1,#73666b);--warn:light-dark(#b3261e,#ff9a8f)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17120f);--ink:light-dark(#2a1620,#f3e9ec);--mut:light-dark(#75616a,#b39fa7);--line:light-dark(#e8dce0,#3b2f34);--pan:light-dark(#fbf3f4,#1f181b);--wine:light-dark(#6d1f3c,#4a1429);--acc:light-dark(#a82a56,#f08aac);--hot:light-dark(#ffe3ec,#4b2030);--gray:light-dark(#a89ca1,#73666b);--warn:light-dark(#b3261e,#ff9a8f);--full:light-dark(#6d1f3c,#f08aac)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -62,6 +62,8 @@ input[type=search],input[type=text],input[type=number],input[type=url],select{bo
 .bh h2{margin-right:auto}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-items:start}
 .card{border-radius:12px;background:light-dark(hsl(var(--h) 60% 96%),hsl(var(--h) 18% 15%));border:1.5px solid light-dark(hsl(var(--h) 40% 84%),hsl(var(--h) 20% 28%));position:relative}
+.card.full{border-color:var(--full);box-shadow:0 0 0 2px var(--full)}
+.full .ch .c{background:var(--full);color:var(--bg);border-radius:6px;padding:1px 7px;font-weight:700}
 .card.hot,#new.hot{outline:3px solid var(--acc);outline-offset:1px}
 .picking .card{cursor:copy}
 .ch{display:flex;align-items:center;gap:4px;padding:8px 8px 6px 12px;border-radius:10px 10px 0 0;background:light-dark(hsl(var(--h) 55% 88%),hsl(var(--h) 24% 24%))}
@@ -69,6 +71,7 @@ input[type=search],input[type=text],input[type=number],input[type=url],select{bo
 .ch input:focus{background:var(--bg)}
 .ch .c{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ch .c.over{color:var(--warn);font-weight:700}
+.full .ch .c.over{background:var(--warn);color:var(--bg)}
 .ic{border:0;background:none;width:32px;height:32px;border-radius:6px;display:grid;place-items:center;flex:none}
 .ic:hover{background:rgb(128 90 100/.18)}
 .ic svg{width:16px;height:16px}
@@ -263,9 +266,10 @@ function mate(gr){ // the sheet group most members share, if some of it is still
   let r=S.guests.filter(g=>g.group===k&&!at.has(g.id));if(gr.cap)r=r.slice(0,Math.max(0,gr.cap-gr.ids.length));
   return r.length?{k,ids:r.map(g=>g.id)}:null;
 }
+const FULL=10; // a group counts as full at this size unless it has its own limit
 function card(g,i){
   const m=mate(g),others=S.groups.filter(x=>x!==g);
-  return `<article class="card" style="--h:${g.h}" data-drop="${g.id}" data-card="${g.id}"><div class="ch"><input value="${esc(g.name)}" data-name="${g.id}" aria-label="그룹 이름" maxlength="40"><span class="c${g.cap&&g.ids.length>g.cap?' over':''}">${g.ids.length}${g.cap?' / '+g.cap:''}명</span><button class="ic" data-menu="${g.id}" aria-label="${esc(g.name)} 설정" aria-expanded="${menu===g.id}">${DOTS}</button></div>`
+  return `<article class="card${g.ids.length>=(g.cap||FULL)?' full':''}" style="--h:${g.h}" data-drop="${g.id}" data-card="${g.id}"><div class="ch"><input value="${esc(g.name)}" data-name="${g.id}" aria-label="그룹 이름" maxlength="40"><span class="c${g.cap&&g.ids.length>g.cap?' over':''}">${g.ids.length}${g.cap?' / '+g.cap:''}명</span><button class="ic" data-menu="${g.id}" aria-label="${esc(g.name)} 설정" aria-expanded="${menu===g.id}">${DOTS}</button></div>`
   +(menu===g.id?`<div class="menu"><label>정원 <input type="number" min="0" data-cap="${g.id}" value="${g.cap||''}" placeholder="제한 없음"></label>${others.length?`<label>합치기 <select data-merge="${g.id}"><option value="">다른 그룹을 여기로…</option>${others.map(o=>`<option value="${o.id}">${esc(o.name)} (${o.ids.length}명)</option>`).join('')}</select></label>`:''}<div>${i?`<button class="btn" data-mv="-1">앞으로</button>`:''}${i<S.groups.length-1?`<button class="btn" data-mv="1">뒤로</button>`:''}<button class="btn" data-empty>비우기</button><button class="btn" data-del>그룹 삭제</button></div></div>`:'')
   +`<div class="mem">${g.ids.map(id=>`<div class="p${sel.has(id)?' sel':''}" data-id="${id}" title="${esc(label(byId.get(id).group))}"><span>${esc(byId.get(id).name)}</span><button data-out="${id}" aria-label="${esc(byId.get(id).name)} 빼기">×</button></div>`).join('')||'<p>이름을 끌어다 놓으세요</p>'}</div>`
   +(m?`<button class="sug" data-sug="${g.id}">${esc(label(m.k))} 남은 ${m.ids.length}명 넣기</button>`:'')+'</article>';
