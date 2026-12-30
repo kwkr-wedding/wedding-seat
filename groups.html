@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#17120f);--ink:light-dark(#2a1620,#f3e9ec);--mut:light-dark(#75616a,#b39fa7);--line:light-dark(#e8dce0,#3b2f34);--pan:light-dark(#fbf3f4,#1f181b);--wine:light-dark(#6d1f3c,#4a1429);--acc:light-dark(#a82a56,#f08aac);--hot:light-dark(#ffe3ec,#4b2030);--gray:light-dark(#a89ca1,#73666b);--warn:light-dark(#b3261e,#ff9a8f);--full:light-dark(#6d1f3c,#f08aac)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17120f);--ink:light-dark(#2a1620,#f3e9ec);--mut:light-dark(#75616a,#b39fa7);--line:light-dark(#e8dce0,#3b2f34);--pan:light-dark(#fbf3f4,#1f181b);--wine:light-dark(#6d1f3c,#4a1429);--acc:light-dark(#a82a56,#f08aac);--hot:light-dark(#ffe3ec,#4b2030);--gray:light-dark(#a89ca1,#73666b);--warn:light-dark(#b3261e,#ff9a8f);--full:light-dark(#6d1f3c,#f08aac);--done:light-dark(#0f6b57,#5fd0b4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -64,11 +64,17 @@ input[type=search],input[type=text],input[type=number],input[type=url],select{bo
 .card{border-radius:12px;background:light-dark(hsl(var(--h) 60% 96%),hsl(var(--h) 18% 15%));border:1.5px solid light-dark(hsl(var(--h) 40% 84%),hsl(var(--h) 20% 28%));position:relative}
 .card.full{border-color:var(--full);box-shadow:0 0 0 2px var(--full)}
 .full .ch .c{background:var(--full);color:var(--bg);border-radius:6px;padding:1px 7px;font-weight:700}
+.card.done{border-color:var(--done);box-shadow:0 0 0 2px var(--done)}
+.done .ch .c:not(.over){background:var(--done);color:var(--bg);border-radius:6px;padding:1px 7px;font-weight:700}
+.ok{border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:var(--bg);border-radius:6px;min-height:30px;padding:2px 8px;font-size:13px;white-space:nowrap;flex:none}
+.ok[aria-pressed=true]{background:var(--done);border-color:var(--done);color:var(--bg);font-weight:700}
+.card.over{border:2px dashed var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 35%,transparent)}
 .card.hot,#new.hot{outline:3px solid var(--acc);outline-offset:1px}
 .picking .card{cursor:copy}
 .ch{display:flex;align-items:center;gap:4px;padding:8px 8px 6px 12px;border-radius:10px 10px 0 0;background:light-dark(hsl(var(--h) 55% 88%),hsl(var(--h) 24% 24%))}
 .ch input{border:0;background:none;padding:2px 4px;margin-left:-4px;min-height:32px;font-weight:700;font-size:16px;border-radius:6px;flex:1;text-overflow:ellipsis}
 .ch input:focus{background:var(--bg)}
+.ch{flex-wrap:wrap}.ch input{flex:1 0 calc(100% - 44px);width:0}.ch .ic{order:1}.ch .c{order:2;margin-right:auto}.ch .ok{order:3;margin-right:4px}
 .ch .c{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ch .c.over{color:var(--warn);font-weight:700}
 .full .ch .c.over{background:var(--warn);color:var(--bg)}
@@ -156,7 +162,7 @@ label.f{display:grid;gap:3px;font-size:13px;color:var(--mut)}
 <dialog id="recD" aria-labelledby="recT"><div class="dh"><h2 id="recT">추천 그룹핑</h2><button class="ic" data-x aria-label="닫기">✕</button></div>
 <div class="db"><div class="set">
   <div id="plans"></div>
-  <label class="f">한 그룹에 넣을 인원 (최대)<input type="number" id="rMax" min="2" max="60"></label>
+  <label class="f">한 그룹에 넣을 인원 (10명까지)<input type="number" id="rMax" min="2" max="10"></label>
   <div><h3>대상</h3><div class="seg" id="rScope"><button data-s="left">남은 사람만</button><button data-s="all">전체 다시 나누기</button></div></div>
 </div><div class="pv" id="rPv"></div></div>
 <div class="df"><p id="rNote"></p><button class="btn" data-x>취소</button><button class="btn pri" id="rGo"></button></div></dialog>
@@ -165,7 +171,7 @@ label.f{display:grid;gap:3px;font-size:13px;color:var(--mut)}
 <div class="db"><div class="set">
   <div><h3>먼저 적용할 규칙</h3><p style="margin-bottom:8px">조건에 맞는 사람을 정한 그룹에 넣습니다. 위에 있는 규칙이 우선입니다.</p><div id="rules"></div><button class="btn" id="ruleAdd">규칙 추가</button></div>
   <div><h3>나머지를 나누는 기준</h3><div class="two"><label class="f">1차 기준<select id="k1"></select></label><label class="f">2차 기준<select id="k2"></select></label></div></div>
-  <div><h3>그룹 크기</h3><div class="two"><label class="f">최대 인원 (비우면 제한 없음)<input type="number" id="aMax" min="1"></label><label class="f">이보다 적으면 합치기 (최소)<input type="number" id="aMin" min="0"></label></div></div>
+  <div><h3>그룹 크기</h3><div class="two"><label class="f">최대 인원 (10명까지)<input type="number" id="aMax" min="1" max="10"></label><label class="f">이보다 적으면 합치기 (최소)<input type="number" id="aMin" min="0"></label></div></div>
   <label class="f">나눌 때 사람 순서<select id="aOrd"><option value="sheet">시트 순서</option><option value="name">가나다순</option><option value="rsvp">참석 회신한 사람 먼저</option></select></label>
   <div><h3>대상</h3><div class="seg" id="aScope"><button data-s="left">남은 사람만</button><button data-s="all">전체 다시 나누기</button></div></div>
 </div><div class="pv" id="aPv"></div></div>
@@ -193,13 +199,15 @@ const label=s=>String(s).replace(/^ㅎ(?=.)/,'');
 const family=s=>/^ㅎ/.test(s)?'가족·부모님 손님':String(s).split('-')[0].trim();
 
 /* ---------- state ---------- */
+const MAX=10; // most people one group may hold; a group's own limit can only be lower
+const lim=g=>Math.min(g.cap||MAX,MAX);
 let S=blank(),byId=new Map(),at=new Map();
 let ready=false,filt='all',sel=new Set(),anchor=null,menu=null,drag=null,down=false,past=[],future=[];
 function blank(){return{v:1,guests:[],groups:[],gone:[],nid:1,sync:null}}
 function normalize(x){
   const s=Object.assign(blank(),JSON.parse(JSON.stringify(x||{})));
   s.guests=(s.guests||[]).filter(g=>g&&g.id&&g.name);
-  s.groups=(s.groups||[]).filter(g=>g&&g.id).map(g=>({id:g.id,name:String(g.name||'그룹'),h:+g.h||0,cap:+g.cap||0,ids:Array.isArray(g.ids)?g.ids:[]}));
+  s.groups=(s.groups||[]).filter(g=>g&&g.id).map(g=>({id:g.id,name:String(g.name||'그룹'),h:+g.h||0,cap:+g.cap||0,done:!!g.done,ids:Array.isArray(g.ids)?g.ids:[]}));
   s.gone=s.gone||[];return s;
 }
 function index(){
@@ -216,7 +224,7 @@ function make(name){
   const used=new Set(S.groups.map(g=>g.name));
   if(!name){let n=S.groups.length+1;while(used.has('그룹 '+n))n++;name='그룹 '+n}
   const cnt=h=>S.groups.filter(g=>g.h===h).length,h=HUES.slice().sort((a,b)=>cnt(a)-cnt(b))[0];
-  const g={id:'k'+(S.nid++)+Math.random().toString(36).slice(2,5),name,h,cap:0,ids:[]};S.groups.push(g);return g;
+  const g={id:'k'+(S.nid++)+Math.random().toString(36).slice(2,5),name,h,cap:0,done:false,ids:[]};S.groups.push(g);return g;
 }
 function put(ids,g,before){
   ids=ids.filter(id=>byId.has(id)&&id!==before);const set=new Set(ids);
@@ -229,7 +237,7 @@ function send(ids,target,before){
   const names=ids.length===1?byId.get(ids[0]).name:ids.length+'명';
   let g=null;
   commit(()=>{if(target!=='roster')g=target==='new'?make(ids.length>1&&new Set(ids.map(i=>byId.get(i).group)).size===1?freeName(label(byId.get(ids[0]).group)):''):grp(target);put(ids,g,before);sel.clear()});
-  toast(g?`${names} → ${g.name}${g.cap&&g.ids.length>g.cap?` (정원 ${g.cap}명 초과)`:''}`:`${names}: 그룹에서 뺐어요`);
+  toast(g?`${names} → ${g.name}${g.ids.length>lim(g)?` (최대 ${lim(g)}명인데 ${g.ids.length}명이에요)`:''}`:`${names}: 그룹에서 뺐어요`);
   if(target==='new'&&g)focusName(g.id);
 }
 function freeName(b){const u=new Set(S.groups.map(g=>g.name));if(!u.has(b))return b;let n=2;while(u.has(b+' '+n))n++;return b+' '+n}
@@ -256,21 +264,21 @@ function render(){
   if(sel.size){const inn=[...sel].some(i=>at.has(i));P.innerHTML=`<span><b>${sel.size}명 선택</b><i> · 넣을 그룹을 누르거나 끌어다 놓으세요</i></span><button class="btn" data-pk="new">새 그룹으로</button>${inn?'<button class="btn" data-pk="roster">그룹에서 빼기</button>':''}<button class="btn" data-pk="no">선택 해제</button>`}
   $('#board').classList.toggle('picking',!!sel.size);
   $('#bt').textContent=S.groups.length?`그룹 ${S.groups.length}개`:'그룹';
-  $('#tidy').hidden=!S.groups.some(g=>!g.ids.length);$('#clear').hidden=!S.groups.length;
+  $('#tidy').hidden=!S.groups.some(g=>!g.ids.length);$('#clear').hidden=!S.groups.some(g=>!g.done);
   $('#cards').innerHTML=S.groups.map(card).join('')+`<button id="new" data-drop="new"><b>새 그룹 만들기</b>누르거나 이름을 여기에 놓으세요</button>`;
 }
 function row(g){const k=at.get(g.id);return `<div class="g${k?' in':''}${sel.has(g.id)?' sel':''}" data-id="${g.id}" tabindex="0" role="button" aria-pressed="${sel.has(g.id)}"><span class="n">${esc(g.name)}</span>${k?`<span class="tag" style="--h:${k.h}"><i class="dot"></i>${esc(k.name)}</span>`:g.rsvp?'<span class="r">회신함</span>':''}</div>`}
-function mate(gr){ // the sheet group most members share, if some of it is still unassigned
+function mate(gr){
+  if(gr.done)return null; // the sheet group most members share, if some of it is still unassigned
   if(!gr.ids.length)return null;const c=new Map();for(const id of gr.ids){const k=byId.get(id).group;c.set(k,(c.get(k)||0)+1)}
   const [k,m]=[...c].sort((a,b)=>b[1]-a[1])[0];if(m*2<gr.ids.length)return null;
-  let r=S.guests.filter(g=>g.group===k&&!at.has(g.id));if(gr.cap)r=r.slice(0,Math.max(0,gr.cap-gr.ids.length));
+  let r=S.guests.filter(g=>g.group===k&&!at.has(g.id));r=r.slice(0,Math.max(0,lim(gr)-gr.ids.length));
   return r.length?{k,ids:r.map(g=>g.id)}:null;
 }
-const FULL=10; // a group counts as full at this size unless it has its own limit
 function card(g,i){
   const m=mate(g),others=S.groups.filter(x=>x!==g);
-  return `<article class="card${g.ids.length>=(g.cap||FULL)?' full':''}" style="--h:${g.h}" data-drop="${g.id}" data-card="${g.id}"><div class="ch"><input value="${esc(g.name)}" data-name="${g.id}" aria-label="그룹 이름" maxlength="40"><span class="c${g.cap&&g.ids.length>g.cap?' over':''}">${g.ids.length}${g.cap?' / '+g.cap:''}명</span><button class="ic" data-menu="${g.id}" aria-label="${esc(g.name)} 설정" aria-expanded="${menu===g.id}">${DOTS}</button></div>`
-  +(menu===g.id?`<div class="menu"><label>정원 <input type="number" min="0" data-cap="${g.id}" value="${g.cap||''}" placeholder="제한 없음"></label>${others.length?`<label>합치기 <select data-merge="${g.id}"><option value="">다른 그룹을 여기로…</option>${others.map(o=>`<option value="${o.id}">${esc(o.name)} (${o.ids.length}명)</option>`).join('')}</select></label>`:''}<div>${i?`<button class="btn" data-mv="-1">앞으로</button>`:''}${i<S.groups.length-1?`<button class="btn" data-mv="1">뒤로</button>`:''}<button class="btn" data-empty>비우기</button><button class="btn" data-del>그룹 삭제</button></div></div>`:'')
+  return `<article class="card${g.ids.length>=lim(g)?' full':''}${g.done?' done':''}${g.ids.length>lim(g)?' over':''}" style="--h:${g.h}" data-drop="${g.id}" data-card="${g.id}"><div class="ch"><input value="${esc(g.name)}" data-name="${g.id}" aria-label="그룹 이름" maxlength="40"><span class="c${g.ids.length>lim(g)?' over':''}">${g.ids.length} / ${lim(g)}명${g.ids.length>lim(g)?' 초과':''}</span><button class="ok" data-ok aria-pressed="${g.done}" aria-label="${esc(g.name)} ${g.done?'확정 풀기':'확정하기'}" title="${g.done?'누르면 확정을 풉니다':'확정하면 자동 그룹핑이 이 그룹을 건드리지 않습니다'}">${g.done?'확정됨':'확정'}</button><button class="ic" data-menu="${g.id}" aria-label="${esc(g.name)} 설정" aria-expanded="${menu===g.id}">${DOTS}</button></div>`
+  +(menu===g.id?`<div class="menu"><label>정원 <input type="number" min="1" max="${MAX}" data-cap="${g.id}" value="${g.cap||''}" placeholder="${MAX}명"></label>${others.length?`<label>합치기 <select data-merge="${g.id}"><option value="">다른 그룹을 여기로…</option>${others.map(o=>`<option value="${o.id}">${esc(o.name)} (${o.ids.length}명)</option>`).join('')}</select></label>`:''}<div>${i?`<button class="btn" data-mv="-1">앞으로</button>`:''}${i<S.groups.length-1?`<button class="btn" data-mv="1">뒤로</button>`:''}<button class="btn" data-empty>비우기</button><button class="btn" data-del>그룹 삭제</button></div></div>`:'')
   +`<div class="mem">${g.ids.map(id=>`<div class="p${sel.has(id)?' sel':''}" data-id="${id}" title="${esc(label(byId.get(id).group))}"><span>${esc(byId.get(id).name)}</span><button data-out="${id}" aria-label="${esc(byId.get(id).name)} 빼기">×</button></div>`).join('')||'<p>이름을 끌어다 놓으세요</p>'}</div>`
   +(m?`<button class="sug" data-sug="${g.id}">${esc(label(m.k))} 남은 ${m.ids.length}명 넣기</button>`:'')+'</article>';
 }
@@ -296,6 +304,7 @@ $('#cards').addEventListener('click',e=>{
   const c=t.closest('.card');if(!c)return;const id=c.dataset.card,g=grp(id);
   const o=t.closest('[data-out]');if(o)return send([o.dataset.out],'roster');
   if(t.closest('[data-menu]')){menu=menu===id?null:id;return render()}
+  if(t.closest('[data-ok]')){commit(()=>{g.done=!g.done});return toast(g.done?`"${g.name}" 그룹을 확정했어요 (${g.ids.length}명)`:`"${g.name}" 그룹의 확정을 풀었어요`)}
   if(t.closest('[data-sug]')){const m=mate(g);if(m)send(m.ids,id);return}
   if(t.closest('[data-del]')){menu=null;commit(()=>{S.groups=S.groups.filter(x=>x!==g)});return toast(`"${g.name}" 그룹을 지웠어요. 되돌리기로 살릴 수 있어요.`)}
   if(t.closest('[data-empty]'))return commit(()=>{g.ids=[]});
@@ -307,14 +316,14 @@ $('#cards').addEventListener('click',e=>{
 $('#cards').addEventListener('change',e=>{
   const d=e.target.dataset;
   if(d.name){const g=grp(d.name),v=e.target.value.trim();if(!g)return;if(!v||v===g.name){e.target.value=g.name;return}past.push(JSON.stringify(S.groups));future=[];g.name=v;store();renderSoon()}
-  if('cap' in d){const g=grp(d.cap);if(g){past.push(JSON.stringify(S.groups));future=[];g.cap=Math.max(0,Math.floor(+e.target.value)||0);store();renderSoon()}}
+  if('cap' in d){const g=grp(d.cap);if(g){past.push(JSON.stringify(S.groups));future=[];g.cap=Math.min(MAX,Math.max(0,Math.floor(+e.target.value)||0));store();renderSoon()}}
   if(d.merge&&e.target.value){const g=grp(d.merge),o=grp(e.target.value);menu=null;commit(()=>{g.ids.push(...o.ids);S.groups=S.groups.filter(x=>x!==o)});toast(`"${o.name}"을(를) "${g.name}"에 합쳤어요`)}
 });
 $('#cards').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.name&&!e.isComposing)e.target.blur()});
 function newGroup(){const g=commit(()=>make(''));focusName(g.id)}
 $('#add').onclick=newGroup;
 $('#tidy').onclick=()=>commit(()=>{S.groups=S.groups.filter(g=>g.ids.length)});
-$('#clear').onclick=()=>{menu=null;commit(()=>{S.groups=[]});toast('그룹을 모두 해제했어요. 되돌리기로 살릴 수 있어요.')};
+$('#clear').onclick=()=>{menu=null;const k=S.groups.filter(g=>g.done);commit(()=>{S.groups=k});toast(`${k.length?`확정한 그룹 ${k.length}개만 남기고`:'그룹을 모두'} 해제했어요. 되돌리기로 살릴 수 있어요.`)};
 $('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
 $('#q').oninput=render;
 $('#filt').onclick=e=>{const b=e.target.closest('button');if(b){filt=b.dataset.f;$('#list').scrollTop=0;render()}};
@@ -387,16 +396,17 @@ function shape(buckets,max,min){
   return out.map(o=>{let name=(o.n?o.parts.map((p,i)=>i?p:`${p} ${o.n}`):o.parts).slice(0,3).join(' · ')+(o.parts.length>3?` 외 ${o.parts.length-3}`:'');const c=(seen.get(name)||0)+1;seen.set(name,c);if(c>1)name+=` (${c})`;return{name,ids:o.people.map(g=>g.id)}});
 }
 const bucket=(a,f)=>{const m=new Map();for(const g of a){const k=f(g);if(!m.has(k))m.set(k,[]);m.get(k).push(g)}return[...m].map(([name,people])=>({name,people}))};
-const pool=scope=>scope==='all'?S.guests:left();
+const open=()=>S.groups.filter(g=>!g.done); // automatic grouping leaves confirmed groups alone
+const pool=scope=>scope==='all'?S.guests.filter(g=>!at.has(g.id)||!at.get(g.id).done):left();
 function planTables(people,max){return shape(bucket(people,g=>label(g.group)).map(b=>({...b,people:order(b.people,'rsvp')})),max,Math.ceil(max/2))}
-function planKin(people){return shape(bucket(people,g=>label(g.group)),0,0)}
+function planKin(people){return shape(bucket(people,g=>label(g.group)),MAX,0)}
 function planFill(max){
-  const add=new Map(S.groups.map(g=>[g.id,[]])),rest=[];
+  const add=new Map(open().map(g=>[g.id,[]])),rest=[];
   for(const p of order(left(),'rsvp')){let best=null;
-    for(const g of S.groups){const lim=g.cap||max,all=g.ids;if(!all.length||all.length+add.get(g.id).length>=lim)continue;
+    for(const g of open()){const all=g.ids;if(!all.length||all.length+add.get(g.id).length>=Math.min(lim(g),max))continue;
       const s=all.reduce((t,i)=>t+kin(byId.get(i).group,p.group),0)/all.length;if(s>=.5&&(!best||s>best.s+1e-9))best={g,s}}
     best?add.get(best.g.id).push(p.id):rest.push(p)}
-  return[...S.groups.filter(g=>add.get(g.id).length).map(g=>({gid:g.id,name:g.name,ids:add.get(g.id)})),...planTables(rest,max)];
+  return[...open().filter(g=>add.get(g.id).length).map(g=>({gid:g.id,name:g.name,ids:add.get(g.id)})),...planTables(rest,max)];
 }
 function planRules(o){
   const bk=new Map(),rest=[];
@@ -406,13 +416,13 @@ function planRules(o){
   const fixed=[...bk].map(([name,p])=>({name,people:order(p,o.ord),fixed:true}));
   const keys=[o.k1,o.k2].filter((k,i,a)=>k&&k!=='none'&&a.indexOf(k)===i);
   const auto=o.k1==='skip'?[]:bucket(rest,g=>keys.map(k=>val(g,k)).join(' / ')||'나머지').map(b=>({...b,people:order(b.people,o.ord)}));
-  const plan=shape([...fixed,...auto],o.max,o.max?Math.min(o.min,o.max):o.min);
-  if(o.scope==='left')for(const p of plan){const g=S.groups.find(g=>g.name===p.name);if(g&&(!o.max||g.ids.length+p.ids.length<=o.max)&&(!g.cap||g.ids.length+p.ids.length<=g.cap))p.gid=g.id}
+  const plan=shape([...fixed,...auto],o.max,Math.min(o.min,o.max));
+  if(o.scope==='left')for(const p of plan){const g=open().find(g=>g.name===p.name);if(g&&g.ids.length+p.ids.length<=Math.min(lim(g),o.max))p.gid=g.id}
   return{plan,skipped:o.k1==='skip'?rest.length:0};
 }
 function apply(plan,scope){
   sel.clear();menu=null;
-  commit(()=>{if(scope==='all')S.groups=[];for(const p of plan){if(!p.ids.length)continue;put(p.ids,(p.gid&&grp(p.gid))||make(scope==='all'?p.name:freeName(p.name)))}});
+  commit(()=>{if(scope==='all')S.groups=S.groups.filter(g=>g.done);for(const p of plan){if(!p.ids.length)continue;put(p.ids,(p.gid&&grp(p.gid))||make(freeName(p.name)))}});
   toast(`${plan.reduce((n,p)=>n+p.ids.length,0)}명을 그룹 ${plan.length}개에 나눴어요. 마음에 안 들면 되돌리기를 누르세요.`);$('#board').scrollTop=0;
 }
 function preview(box,plan,go,extra){
@@ -421,29 +431,29 @@ function preview(box,plan,go,extra){
   go.disabled=!n;go.textContent=n?'이대로 적용':'나눌 사람이 없음';
 }
 const segSet=(s,v)=>$$(s+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));
-const scopeNote=s=>s==='all'&&S.groups.length?'지금 있는 그룹은 지워지고 새로 만들어집니다.':'';
+const scopeNote=s=>s==='all'&&open().length?`지금 있는 그룹은 지워지고 새로 만들어집니다.${S.groups.some(g=>g.done)?' 확정한 그룹은 그대로 둡니다.':''}`:'';
 
 /* ---------- recommendation dialog ---------- */
 let R={max:10,kind:'table',scope:'all'},plan=[];
-const PLANS={fill:['지금 그룹에 이어서 채우기','이미 넣은 사람과 관계가 같은 사람을 그 그룹에 채우고, 남으면 새 그룹을 만듭니다.'],table:['관계와 인원수를 함께 맞추기','시트 그룹끼리 모으되 정한 인원을 넘으면 고르게 나누고, 작은 그룹은 가까운 관계와 합칩니다. 참석 회신한 사람부터 채웁니다.'],kin:['관계별로 크게 나누기','인원수와 상관없이 시트 그룹 하나가 그룹 하나가 됩니다.']};
+const PLANS={fill:['지금 그룹에 이어서 채우기','이미 넣은 사람과 관계가 같은 사람을 그 그룹에 채우고, 남으면 새 그룹을 만듭니다.'],table:['관계와 인원수를 함께 맞추기','시트 그룹끼리 모으되 정한 인원을 넘으면 고르게 나누고, 작은 그룹은 가까운 관계와 합칩니다. 참석 회신한 사람부터 채웁니다.'],kin:['관계별로만 나누기',`다른 시트 그룹과 섞지 않습니다. ${MAX}명을 넘는 시트 그룹은 여러 그룹으로 나눕니다.`]};
 function drawRec(){
-  const has=S.groups.some(g=>g.ids.length);if(R.kind==='fill'&&!has)R.kind='table';
+  const has=open().some(g=>g.ids.length);if(R.kind==='fill'&&!has)R.kind='table';
   $('#plans').innerHTML=Object.entries(PLANS).filter(([k])=>k!=='fill'||has).map(([k,p])=>`<button class="plan" data-k="${k}" aria-pressed="${k===R.kind}"><b>${p[0]}</b><span>${p[1]}</span></button>`).join('');
   $('#rMax').disabled=R.kind==='kin';$('#rScope').parentElement.hidden=R.kind==='fill'||!has;
-  const scope=R.kind==='fill'?'left':has?R.scope:'all';segSet('#rScope',R.scope);R.eff=scope;
+  const scope=R.kind==='fill'?'left':has?R.scope:'left';segSet('#rScope',R.scope);R.eff=scope;
   plan=R.kind==='fill'?planFill(R.max):R.kind==='kin'?planKin(pool(scope)):planTables(pool(scope),R.max);
   $('#rNote').textContent=scopeNote(scope);preview($('#rPv'),plan,$('#rGo'));
 }
-$('#recBtn').onclick=()=>{const has=S.groups.some(g=>g.ids.length);R.kind=has&&left().length?'fill':'table';R.scope=has&&left().length?'left':'all';$('#rMax').value=R.max;drawRec();$('#recD').showModal()};
+$('#recBtn').onclick=()=>{const has=open().some(g=>g.ids.length);R.kind=has&&left().length?'fill':'table';R.scope=left().length?'left':'all';$('#rMax').value=R.max;drawRec();$('#recD').showModal()};
 $('#plans').onclick=e=>{const b=e.target.closest('[data-k]');if(b){R.kind=b.dataset.k;drawRec()}};
 $('#rScope').onclick=e=>{const b=e.target.closest('button');if(b){R.scope=b.dataset.s;drawRec()}};
-$('#rMax').oninput=e=>{const n=Math.floor(+e.target.value);if(n>=2){R.max=n;LS.set('wg-max',n);drawRec()}};
+$('#rMax').oninput=e=>{const n=Math.floor(+e.target.value);if(n>=2){R.max=Math.min(MAX,n);if(n>MAX)e.target.value=MAX;LS.set('wg-max',n);drawRec()}};
 $('#rGo').onclick=()=>{$('#recD').close();apply(plan,R.eff)};
 
 /* ---------- criteria dialog ---------- */
 let A={rules:[],k1:'group',k2:'none',max:10,min:4,ord:'sheet',scope:'left'},aPlan=[];
 try{Object.assign(A,JSON.parse(LS.get('wg-auto')||'{}'))}catch(_){}
-if(+LS.get('wg-max')>=2)R.max=+LS.get('wg-max');
+if(+LS.get('wg-max')>=2)R.max=Math.min(MAX,+LS.get('wg-max'));A.max=Math.min(MAX,A.max||MAX);
 const opts=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
 $('#k1').innerHTML=opts({...FIELDS,none:'나누지 않고 한 그룹으로',skip:'나머지는 그대로 두기'});$('#k2').innerHTML=opts({none:'없음',...FIELDS});
 function drawRules(){$('#rules').innerHTML=A.rules.map((r,i)=>{
@@ -454,9 +464,9 @@ function drawAuto(){
   const r=planRules({...A,k2:A.k1==='none'||A.k1==='skip'?'none':A.k2});aPlan=r.plan;
   $('#aNote').textContent=scopeNote(A.scope);preview($('#aPv'),aPlan,$('#aGo'),r.skipped?`규칙에 맞지 않는 ${r.skipped}명은 그대로 둡니다.`:'');
 }
-$('#autoBtn').onclick=()=>{A.scope=S.groups.some(g=>g.ids.length)&&left().length?'left':'all';$('#k1').value=A.k1;$('#k2').value=A.k2;$('#aMax').value=A.max||'';$('#aMin').value=A.min||'';$('#aOrd').value=A.ord;drawRules();drawAuto();$('#autoD').showModal()};
+$('#autoBtn').onclick=()=>{A.scope=open().some(g=>g.ids.length)&&left().length?'left':'all';$('#k1').value=A.k1;$('#k2').value=A.k2;$('#aMax').value=A.max||'';$('#aMin').value=A.min||'';$('#aOrd').value=A.ord;drawRules();drawAuto();$('#autoD').showModal()};
 $('#k1').onchange=e=>{A.k1=e.target.value;drawAuto()};$('#k2').onchange=e=>{A.k2=e.target.value;drawAuto()};$('#aOrd').onchange=e=>{A.ord=e.target.value;drawAuto()};
-$('#aMax').oninput=e=>{A.max=Math.max(0,Math.floor(+e.target.value)||0);drawAuto()};$('#aMin').oninput=e=>{A.min=Math.max(0,Math.floor(+e.target.value)||0);drawAuto()};
+$('#aMax').oninput=e=>{const n=Math.floor(+e.target.value)||0;A.max=n>0?Math.min(MAX,n):MAX;if(n>MAX)e.target.value=MAX;drawAuto()};$('#aMin').oninput=e=>{A.min=Math.max(0,Math.floor(+e.target.value)||0);drawAuto()};
 $('#aScope').onclick=e=>{const b=e.target.closest('button');if(b){A.scope=b.dataset.s;drawAuto()}};
 $('#ruleAdd').onclick=()=>{A.rules.push({k:'name',op:'has',v:'',to:''});drawRules();$('#rules .rule:last-child .v').focus();drawAuto()};
 $('#rules').addEventListener('input',e=>{const r=e.target.closest('.rule'),k=e.target.dataset.r;if(!r||!k)return;A.rules[r.dataset.i][k]=e.target.value;if(k==='k')drawRules();drawAuto()});
