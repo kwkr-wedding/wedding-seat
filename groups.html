@@ -359,7 +359,7 @@ function startDrag(){
   autoScroll();
 }
 function autoScroll(){
-  drag.raf=requestAnimationFrame(function tick(){if(!drag||!drag.on)return;for(const s of ['#board','#list']){const b=$(s),r=b.getBoundingClientRect();if(drag.x>r.left&&drag.x<r.right){if(drag.y>r.top-10&&drag.y<r.top+46)b.scrollTop-=9;else if(drag.y>r.bottom-46&&drag.y<r.bottom+10)b.scrollTop+=9}}drag.raf=requestAnimationFrame(tick)});
+  drag.raf=requestAnimationFrame(function tick(){if(!drag||!drag.on)return;for(const s of ['#board','#list']){const b=$(s),r=b.getBoundingClientRect();if(drag.x>r.left&&drag.x<r.right){if(drag.y>r.top-10&&drag.y<r.top+46)b.scrollTop-=9;else if(drag.y>r.bottom-46&&drag.y<r.bottom+10)b.scrollTop+=9}}moveDrag();drag.raf=requestAnimationFrame(tick)});
 }
 function moveDrag(){
   $('#ghost').style.transform=`translate(${drag.x+12}px,${drag.y+10}px)`;
